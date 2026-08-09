@@ -1,8 +1,8 @@
 # olx_scraper
 
-Pobiera **wszystkie ogłoszenia wybranego użytkownika OLX** do CSV, XLSX lub JSON.
+Downloads **every listing of a given OLX user** to CSV, XLSX or JSON.
 
-Podajesz link do profilu, dostajesz komplet ofert z cenami, opisami, zdjęciami i datami:
+Give it a profile link, get back the full set of offers with prices, descriptions, photos and dates:
 
 ```bash
 python scrape_user.py https://www.olx.pl/oferty/uzytkownik/4gFPi/
@@ -16,27 +16,29 @@ Użytkownik 63079376: 95 ogłoszeń do pobrania.
 Zapisano 95 ogłoszeń do user_listings.csv
 ```
 
-## Dlaczego nie zwykły scraper HTML
+(The script's console messages are still in Polish.)
 
-Strony wyników wyszukiwania OLX są renderowane serwerowo — ogłoszenia siedzą w HTML-u jako `div[data-cy="l-card"]` i klasyczny scraper na BeautifulSoup je zobaczy.
+## Why not a plain HTML scraper
 
-**Strony profilu użytkownika działają inaczej.** Zwracają ~3 MB HTML-a, w którym nie ma ani jednej karty ogłoszenia — lista dociągana jest JavaScriptem już po załadowaniu strony. Scraper oparty na parsowaniu HTML-a znajdzie tam zero wyników i nie da się tego obejść dobieraniem selektorów.
+OLX search result pages are server-rendered — listings sit in the HTML as `div[data-cy="l-card"]`, and a classic BeautifulSoup scraper will see them.
 
-Ten skrypt idzie więc do publicznego API JSON OLX, które przy okazji zwraca **więcej** danych niż karty HTML: pełne opisy, wszystkie zdjęcia w wysokiej rozdzielczości, markę, stan, dzielnicę i daty ważności ogłoszeń.
+**User profile pages work differently.** They return ~3 MB of HTML that contains not a single listing card — the list is fetched by JavaScript after the page loads. A scraper based on HTML parsing finds zero results there, and no amount of selector tweaking fixes it.
 
-## Jak to działa
+So this script goes to OLX's public JSON API, which as a bonus returns **more** data than the HTML cards: full descriptions, all photos in high resolution, brand, condition, district and listing expiry dates.
 
-Slug w URL-u profilu to numeryczne ID użytkownika zakodowane **base62** z alfabetem `0-9a-zA-Z`:
+## How it works
+
+The slug in the profile URL is the numeric user ID encoded in **base62** with the alphabet `0-9a-zA-Z`:
 
 ```
 https://www.olx.pl/oferty/uzytkownik/4gFPi/  →  user_id = 63079376
 ```
 
-Skrypt dekoduje slug, a następnie stronicuje po `https://www.olx.pl/api/v1/offers/?user_id=<id>` po 50 ofert na raz, z pauzą 0,3 s między żądaniami.
+The script decodes the slug and then paginates through `https://www.olx.pl/api/v1/offers/?user_id=<id>`, 50 offers at a time, with a 0.3 s pause between requests.
 
-## Instalacja
+## Installation
 
-Wymagany Python 3.9+.
+Requires Python 3.9+.
 
 ```bash
 git clone https://github.com/piotrekbednus/olx_scraper.git
@@ -46,67 +48,67 @@ source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-Na macOS używaj `python3` — komenda `python` nie istnieje w systemie, pojawia się dopiero po aktywacji venv.
+On macOS use `python3` — the bare `python` command doesn't exist system-wide, it only appears once the venv is activated.
 
-## Użycie
+## Usage
 
 ```bash
-# pełny URL profilu
+# full profile URL
 python scrape_user.py https://www.olx.pl/oferty/uzytkownik/4gFPi/
 
-# sam slug
+# just the slug
 python scrape_user.py 4gFPi
 
-# numeryczne ID, jeśli już je znasz
+# numeric ID, if you already know it
 python scrape_user.py 63079376
 
-# Excel pod własną nazwą
+# Excel under a custom name
 python scrape_user.py 4gFPi --format xlsx --out rowery
 ```
 
-| Opcja | Domyślnie | Opis |
+| Option | Default | Description |
 |---|---|---|
-| `target` | — | URL profilu, slug albo numeryczne ID użytkownika |
-| `--format` | `csv` | `csv`, `xlsx` lub `json` |
-| `--out` | `user_listings` | nazwa pliku wyjściowego bez rozszerzenia |
+| `target` | — | profile URL, slug or numeric user ID |
+| `--format` | `csv` | `csv`, `xlsx` or `json` |
+| `--out` | `user_listings` | output file name without extension |
 
-## Kolumny w wyniku
+## Output columns
 
-| Kolumna | Opis |
+| Column | Description |
 |---|---|
-| `ID` | numeryczne ID ogłoszenia |
-| `Title` | tytuł |
-| `Price` | cena jako liczba (0 = brak ceny) |
-| `Currency` | waluta, zwykle `PLN` |
-| `Negotiable` | czy cena do negocjacji |
-| `Condition` | stan: Nowe / Jak nowe / Używane |
-| `Brand` | marka, jeśli sprzedający ją podał |
-| `City`, `District`, `Region` | lokalizacja |
-| `Created` | data wystawienia (ISO 8601) |
-| `Last Refresh` | data ostatniego odświeżenia |
-| `Valid To` | data wygaśnięcia ogłoszenia |
-| `Item URL` | link do ogłoszenia |
-| `Photo Count` | liczba zdjęć |
-| `Photo` | pierwsze zdjęcie, 1000×1000 |
-| `All Photos` | wszystkie zdjęcia, rozdzielone ` \| ` |
-| `Description` | pełny opis, HTML zamieniony na czysty tekst |
+| `ID` | numeric listing ID |
+| `Title` | title |
+| `Price` | price as a number (0 = no price given) |
+| `Currency` | currency, usually `PLN` |
+| `Negotiable` | whether the price is negotiable |
+| `Condition` | condition: Nowe / Jak nowe / Używane |
+| `Brand` | brand, if the seller provided one |
+| `City`, `District`, `Region` | location |
+| `Created` | date posted (ISO 8601) |
+| `Last Refresh` | date of the last refresh |
+| `Valid To` | listing expiry date |
+| `Item URL` | link to the listing |
+| `Photo Count` | number of photos |
+| `Photo` | first photo, 1000×1000 |
+| `All Photos` | all photos, separated by ` \| ` |
+| `Description` | full description, HTML converted to plain text |
 
-CSV zapisywany jest w `utf-8-sig`, więc polskie znaki otworzą się poprawnie w Excelu.
+The CSV is written as `utf-8-sig`, so Polish characters open correctly in Excel.
 
-## Uwagi praktyczne
+## Practical notes
 
-**403 z CloudFronta to kwestia TLS, nie nagłówków.** OLX stoi za CloudFrontem, którego WAF rozpoznaje odcisk uścisku TLS (ClientHello). `aiohttp` od wersji 3.10 domyślnie ogłasza w ALPN `http/1.1` i taki odcisk jest blokowany — dostajesz `403` niezależnie od tego, jakie nagłówki wyślesz (User-Agent przeglądarki, `Accept`, cokolwiek). `aiohttp` 3.9 ALPN nie ogłaszał, dlatego na starszych instalacjach wszystko „po prostu działa".
+**A 403 from CloudFront is a TLS issue, not a headers issue.** OLX sits behind CloudFront, whose WAF fingerprints the TLS handshake (ClientHello). Since version 3.10 `aiohttp` advertises `http/1.1` in ALPN by default, and that fingerprint is blocked — you get a `403` no matter which headers you send (browser User-Agent, `Accept`, anything). `aiohttp` 3.9 didn't advertise ALPN, which is why on older installs everything "just works".
 
-Skrypt buduje własny kontekst SSL bez ALPN (`_build_ssl_context()`), więc działa na każdej wersji aiohttp. Z tego samego powodu `curl` dostaje `403` — to artefakt narzędzia, a nie blokada twojego IP.
+The script builds its own SSL context without ALPN (`_build_ssl_context()`), so it works on any aiohttp version. For the same reason `curl` gets a `403` — that's an artifact of the tool, not a block on your IP.
 
-**Błędny slug nie daje 404.** API odpowiada `HTTP 200` z pustą listą. Skrypt to wykrywa i kończy się czytelnym komunikatem zamiast zapisać pusty plik.
+**A wrong slug doesn't give a 404.** The API answers `HTTP 200` with an empty list. The script detects this and exits with a readable message instead of writing an empty file.
 
-**Parametr `sellerId` nie działa.** W API wygląda obiecująco — zwraca 200 z danymi — ale jest po cichu ignorowany i oddaje wszystkie ogłoszenia OLX, nie tego sprzedającego. Filtrowanie działa wyłącznie przez `user_id` z numerycznym ID.
+**The `sellerId` parameter doesn't work.** It looks promising in the API — returns 200 with data — but it is silently ignored and hands back all OLX listings, not that seller's. Filtering works only through `user_id` with the numeric ID.
 
-**Braki w danych są prawdziwe.** Puste `Brand` czy `Condition` oznaczają, że sprzedający nie wypełnił tych pól, a nie że parsowanie zawiodło.
+**Missing data is real.** An empty `Brand` or `Condition` means the seller didn't fill in those fields, not that parsing failed.
 
-## Licencja
+## License
 
 MIT
 
-Narzędzie korzysta z publicznego API OLX i pobiera wyłącznie dane widoczne publicznie na stronie. Odpowiedzialność za zgodność użycia z regulaminem OLX spoczywa na użytkowniku.
+The tool uses OLX's public API and downloads only data that is publicly visible on the site. Responsibility for complying with OLX's terms of service rests with the user.
