@@ -43,8 +43,15 @@ def _build_ssl_context() -> ssl.SSLContext:
     headers you send. aiohttp 3.9 did not advertise ALPN, which is why older
     installs appear to "just work". Building the context ourselves keeps the
     script working across aiohttp versions.
+
+    OpenSSL 3.5+ (e.g. Homebrew Python 3.14) also offers the post-quantum
+    X25519MLKEM768 key share in its TLS 1.3 ClientHello, and that fingerprint
+    is blocked too. Python 3.14 cannot choose key groups from code, so the
+    connection is capped at TLS 1.2, which has no such key share.
     """
-    return ssl.create_default_context()
+    context = ssl.create_default_context()
+    context.maximum_version = ssl.TLSVersion.TLSv1_2
+    return context
 
 
 def decode_slug(slug: str) -> int:
